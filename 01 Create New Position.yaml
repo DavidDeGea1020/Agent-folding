@@ -1,0 +1,225 @@
+kind: AdaptiveDialog
+modelDescription: |-
+  Starts a brand-new position and job description from scratch. Use for any request to create, add, write, propose, or start a new role, new position, or new job description, including when the message already gives the title or other details (for example "I want to create a new JD for a Senior Payroll Specialist"). Always use this, never Continue New Position, for a request to start a new position. Starting again discards any unfinished new position. Not for viewing or updating an existing job description.
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent: {}
+  actions:
+    - kind: SetVariable
+      id: setNPIntake
+      variable: init:Global.NP_Intake
+      value: |-
+        ={RequestedTitle: "", Sales: "", RelationshipManager: "", NMLS: "", BusinessReason: "", PrimaryPurpose: "", DailyWork: "", RequestType: "", ReportsTo: "", HasDirectReports: "", DirectReportCount: "", Department: "", OwnedScope: "", Decisions: "", Education: "", EducationRequirement: "", Experience: "", ExperienceRequirement: "", LicenseStatus: "", LicenseDetails: "", ClassificationNotes: ""}
+
+    - kind: SetVariable
+      id: setNPQuestions
+      variable: init:Global.NP_Questions
+      value: |-
+        =Table(
+        {Order: 1, Key: "RequestedTitle", Item: "proposed title", Ask: "What title are you proposing for this new position?", Examples: "", Explain: "The title sets the family and level, so the duties need to line up with it.", Note: "If the saved title was reformatted, show it in bold."},
+        {Order: 2, Key: "Sales", Item: "sales responsibility", Ask: "Will this role carry its own sales goals, such as deposit or loan targets?", Examples: "", Explain: "Roles with sales goals get standard sales language in the duties.", Note: ""},
+        {Order: 3, Key: "RelationshipManager", Item: "relationship manager", Ask: "Will this role own and manage an assigned portfolio of client relationships?", Examples: "", Explain: "", Note: ""},
+        {Order: 4, Key: "NMLS", Item: "NMLS registration", Ask: "Will this role take residential mortgage applications or discuss mortgage loan terms with consumers?", Examples: "", Explain: "Those activities require NMLS registration.", Note: ""},
+        {Order: 5, Key: "BusinessReason", Item: "business reason", Ask: "What business need is driving the creation of this position?", Examples: "", Explain: "A clear business need keeps the description focused on the ongoing work.", Note: "Ask for the specific need behind the role."},
+        {Order: 6, Key: "PrimaryPurpose", Item: "primary purpose", Ask: "In a sentence or two, what is the main purpose of this role?", Examples: "", Explain: "This becomes the Purpose statement at the top of the job description.", Note: ""},
+        {Order: 7, Key: "DailyWork", Item: "day-to-day duties", Ask: "What are the main duties this role will perform on a regular basis? Please list at least 5.", Examples: "", Explain: "These become the principal duties.", Note: "Always ask for at least 5 duties, one per line or separated by commas. If IntakeJSON already has DailyWork, say how many duties are listed so far and ask for the rest."},
+        {Order: 8, Key: "RequestType", Item: "new or replacement", Ask: "Is this a brand-new position, or does it replace, restructure, expand, or reduce an existing one?", Examples: "", Explain: "", Note: ""},
+        {Order: 9, Key: "ReportsTo", Item: "reports to", Ask: "Who will this position report to? Please give the supervisor's full name.", Examples: "", Explain: "", Note: ""},
+        {Order: 10, Key: "DirectReports", Item: "direct reports", Ask: "Will anyone report directly to this position, and if so, how many people?", Examples: "", Explain: "Direct reports decide whether people-leadership duties belong in the description.", Note: ""},
+        {Order: 11, Key: "Department", Item: "department", Ask: "Which department will this position sit in?", Examples: "", Explain: "", Note: "If ReportsTo in IntakeJSON shows 'Department: X', offer X (the department name only, never the division) so the manager can confirm it. If it shows 'Teams:', offer those team names as the choices."},
+        {Order: 12, Key: "OwnedScope", Item: "functions, processes, or systems owned", Ask: "Which functions, processes, or systems will this role own or be the go-to person for?", Examples: "", Explain: "Owning versus supporting changes how the duties are worded.", Note: ""},
+        {Order: 13, Key: "Decisions", Item: "decision authority", Ask: "What will this role decide on its own, and what will it escalate for approval?", Examples: "", Explain: "", Note: ""},
+        {Order: 14, Key: "Education", Item: "education", Ask: "What is the minimum education for this role, including the field of study, and is it required or preferred?", Examples: "", Explain: "", Note: "Ask for level, field, and required or preferred as one question."},
+        {Order: 15, Key: "Experience", Item: "experience", Ask: "How many years of experience does this role need, in what area, and is it required or preferred?", Examples: "", Explain: "", Note: "Ask for amount, type, and required or preferred as one question."},
+        {Order: 16, Key: "Certifications", Item: "certifications or licenses", Ask: "Are any certifications or licenses required or preferred for this role?", Examples: "", Explain: "", Note: "This is the last intake question."}
+        )
+
+    - kind: SetVariable
+      id: setNPStage
+      variable: init:Global.NP_Stage
+      value: ="Intake"
+
+    - kind: SetVariable
+      id: setNPCurrentItem
+      variable: init:Global.NP_CurrentItem
+      value: ="Opening"
+
+    - kind: SetVariable
+      id: setNPLastAsk
+      variable: init:Global.NP_LastAsk
+      value: ="(opening request)"
+
+    - kind: SetVariable
+      id: setNPFollowUpsUsed
+      variable: init:Global.NP_FollowUpsUsed
+      value: =""
+
+    - kind: SetVariable
+      id: setNPPeopleLeadership
+      variable: init:Global.NP_PeopleLeadership
+      value: =""
+
+    - kind: SetVariable
+      id: setNPSupervisorPending
+      variable: init:Global.NP_SupervisorPending
+      value: =false
+
+    - kind: SetVariable
+      id: setNPSupervisorOptions
+      variable: init:Global.NP_SupervisorOptions
+      value: =""
+
+    - kind: SetVariable
+      id: setNPReadinessRuns
+      variable: init:Global.NP_ReadinessRuns
+      value: =""
+
+    - kind: SetVariable
+      id: setNPReadinessJSON
+      variable: init:Global.NP_ReadinessJSON
+      value: =""
+
+    - kind: SetVariable
+      id: setNPHardStops
+      variable: init:Global.NP_HardStops
+      value: =""
+
+    - kind: SetVariable
+      id: setNPManagerNotes
+      variable: init:Global.NP_ManagerNotes
+      value: =""
+
+    - kind: SetVariable
+      id: setNPHasDraft
+      variable: init:Global.NP_HasDraft
+      value: =false
+
+    - kind: SetVariable
+      id: setNPHasKSAs
+      variable: init:Global.NP_HasKSAs
+      value: =false
+
+    - kind: SetVariable
+      id: setNPRevRequest
+      variable: init:Global.NP_RevRequest
+      value: =""
+
+    - kind: SetVariable
+      id: setNPKSARevRequest
+      variable: init:Global.NP_KSARevRequest
+      value: =""
+
+    - kind: SetVariable
+      id: setNPChangeTarget
+      variable: init:Global.NP_ChangeTarget
+      value: ="none"
+
+    - kind: SetVariable
+      id: setNPChangeNotes
+      variable: init:Global.NP_ChangeNotes
+      value: =""
+
+    - kind: SetVariable
+      id: setNPDraftChanged
+      variable: init:Global.NP_DraftChanged
+      value: =false
+
+    - kind: SetVariable
+      id: setNPTitleReviewJSON
+      variable: init:Global.NP_TitleReviewJSON
+      value: =""
+
+    - kind: SetVariable
+      id: setNPTitleReviewedFor
+      variable: init:Global.NP_TitleReviewedFor
+      value: =""
+
+    - kind: SetVariable
+      id: setNPTitleRerun
+      variable: init:Global.NP_TitleRerun
+      value: =false
+
+    - kind: SetVariable
+      id: setNPTitleResponse
+      variable: init:Global.NP_TitleResponse
+      value: =""
+
+    - kind: SetVariable
+      id: setNPComparisonDone
+      variable: init:Global.NP_ComparisonDone
+      value: =false
+
+    - kind: SetVariable
+      id: setNPComparisonJSON
+      variable: init:Global.NP_ComparisonJSON
+      value: =""
+
+    - kind: SetVariable
+      id: setNPComparisonMsg
+      variable: init:Global.NP_ComparisonMsg
+      value: =""
+
+    - kind: SetVariable
+      id: setNPComparisonPending
+      variable: init:Global.NP_ComparisonPending
+      value: =false
+
+    - kind: SetVariable
+      id: setNPComparisonQuestionAsked
+      variable: init:Global.NP_ComparisonQuestionAsked
+      value: =false
+
+    - kind: SetVariable
+      id: setNPPendingQuestion
+      variable: init:Global.NP_PendingQuestion
+      value: =""
+
+    - kind: SetVariable
+      id: setNPAskedItems
+      variable: init:Global.NP_AskedItems
+      value: =";"
+
+    - kind: SetVariable
+      id: setNPComparisonResponse
+      variable: init:Global.NP_ComparisonResponse
+      value: =""
+
+    - kind: SetVariable
+      id: setNPFinalCheckJSON
+      variable: init:Global.NP_FinalCheckJSON
+      value: =""
+
+    - kind: SetVariable
+      id: setNPFinalItems
+      variable: init:Global.NP_FinalItems
+      value: =""
+
+    - kind: SetVariable
+      id: setNPRequestID
+      variable: init:Global.NP_RequestID
+      value: =""
+
+    - kind: SetVariable
+      id: setNPLastHandledActivityId
+      variable: init:Global.NP_LastHandledActivityId
+      value: =""
+
+    - kind: SetVariable
+      id: setNPReply
+      variable: init:Global.NP_Reply
+      value: =""
+
+    - kind: SetVariable
+      id: setNPCallFromLoop
+      variable: init:Global.NP_CallFromLoop
+      value: =false
+
+    - kind: SetVariable
+      id: setNPLastWasQuestion
+      variable: init:Global.NP_LastWasQuestion
+      value: =false
+
+    - kind: BeginDialog
+      id: goToContinueNewPosition
+      dialog: cr87b_JOBJARVIS.topic.ContinueNewPosition

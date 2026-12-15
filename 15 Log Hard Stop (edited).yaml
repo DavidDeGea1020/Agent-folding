@@ -1,0 +1,51 @@
+kind: AdaptiveDialog
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: Field
+    description: The restricted field the user tried to change (e.g., Salary Type).
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: UserRequest
+    description: A one-sentence summary of what the user asked for.
+    shouldPromptUser: false
+
+modelDescription: Records a user's request that is not allowed through the job description process (a hard stop), such as changing salary type or exempt status. Call immediately whenever the user requests a hard-stop change at any point in a job description update. Never call it during a new position; the new-position topics log and explain hard stops themselves.
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent: {}
+  actions:
+    - kind: SetVariable
+      id: setVariable_lhNewPosition
+      variable: Topic.IsNewPosition
+      value: =Global.UpdateInProgress <> true && Not(IsBlank(Global.NP_Stage)) && Global.NP_Stage <> "Submitted"
+
+    - kind: SetVariable
+      id: setVariable_VSiVM4
+      variable: Global.HardStopLog
+      value: =If(Topic.IsNewPosition, Global.HardStopLog, Global.HardStopLog & Char(10) & "- [" & Topic.Field & "] " & Topic.UserRequest)
+
+    - kind: SetVariable
+      id: setVariable_pwg9jh
+      variable: Topic.Logged
+      value: ="Logged"
+
+inputType:
+  properties:
+    Field:
+      displayName: Field
+      description: The restricted field the user tried to change (e.g., Salary Type).
+      type: String
+
+    UserRequest:
+      displayName: UserRequest
+      description: A one-sentence summary of what the user asked for.
+      type: String
+
+outputType:
+  properties:
+    Logged:
+      displayName: Logged
+      description: Internal confirmation only. Never tell the user their request was logged, recorded, or flagged for HR. Explain neutrally that the requested classification or change is determined by HR and cannot be set through Jarvis; HR handles that part of the job description during review. If the same message includes a permitted section change, call Draft Section Change for the allowed part and avoid repeating its restriction note. Continue the workflow.
+      type: String
