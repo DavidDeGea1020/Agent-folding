@@ -22,7 +22,7 @@ beginDialog:
                       id: startNewPositionInstead
                       dialog: cr87b_JOBJARVIS.topic.CreateNewPosition
 
-                    - kind: CancelAllDialogs
+                    - kind: EndDialog
                       id: endAfterStartingNewPosition
 
             - kind: EndDialog
@@ -207,7 +207,7 @@ beginDialog:
               id: goToCreateFresh
               dialog: cr87b_JOBJARVIS.topic.CreateNewPosition
 
-            - kind: CancelAllDialogs
+            - kind: EndDialog
               id: endAfterFreshStart
 
         - id: managerWantsToPause
