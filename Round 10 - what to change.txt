@@ -1,0 +1,122 @@
+JOB JARVIS (cr87b_JOBJARVIS) - ROUND 10 (similar jobs review)
+=====================================================================
+No flow changes. No flow inputs or outputs change. The Save New Position
+Request flow, and the topics that call flows (09, 10), send exactly the
+same values as before.
+
+What this round fixes
+---------------------------------------------------------------------
+1. A smarter similar-jobs comparison: the new Compare With Similar Jobs
+   prompt, in its second version, where the question no longer repeats
+   the "Same:" line the manager just read.
+2. When the manager answers the similar-jobs question with a real
+   difference ("only routine exceptions; complex ones go to the III"),
+   that difference is now written into the job description. The final
+   review opens with what was updated.
+3. When the manager says the work is the same as an existing job, Jarvis
+   now acknowledges it before the final review:
+     "Understood. If the work is the same as the existing **Payroll
+      Specialist III**, that job description may already fit, and you
+      may not need a new one. You can still submit this request, and
+      I'll include your answer with it. If you'd rather stop here, just
+      say cancel."
+
+Files in this zip
+---------------------------------------------------------------------
+Compare With Similar Jobs (enhanced - replace all).txt
+   The second version. Its first line after PROMPT NAME reads
+   "VERSION: round 10 (second version ...)". If the copy you saved
+   earlier has no VERSION line, it is the first version; use this one.
+Interpret Manager Reply (round 10 - replace all).txt
+   The round 8 text plus 2 changes, and 1 new output key.
+01 Create New Position.yaml      declares Global.NP_ClosestJob
+09 NP Title and Comparison.yaml  saves the closest existing job's title
+11 NP Review Turn.yaml           the "same job" acknowledgment
+
+Do the steps in this order. The interpreter's output format has to
+include the new key before topic 11 is pasted, or topic 11 shows an
+error on existing_job_fits.
+
+
+STEP 1 - Compare With Similar Jobs prompt
+---------------------------------------------------------------------
+1. In Copilot Studio, open Job Jarvis > Tools, and select
+   "Compare With Similar Jobs" (or open it from Power Apps > AI hub >
+   Prompts).
+2. Select Edit to open the prompt editor.
+3. Click in the instructions box, press Ctrl+A, and delete.
+4. Open the .txt file and copy everything between
+   "PROMPT TEXT BELOW" and "PROMPT TEXT ABOVE" (not the lines
+   themselves). Paste it into the instructions box.
+5. Put the 4 inputs back in place of the placeholders. For each of
+   [[IntakeJSON]], [[DraftJSON]], [[KSAsJSON]] and [[ExistingJobsJSON]]:
+   delete the placeholder text, keep the cursor there, select
+   "+ Add content" (or type /) > Text, and choose the input with that
+   exact name. Its chip should appear in the spot where the
+   placeholder was.
+6. Don't touch Output. It stays JSON with the same format.
+7. Select Save (then Save custom prompt if asked).
+
+STEP 2 - Interpret Manager Reply prompt
+---------------------------------------------------------------------
+1. Open "Interpret Manager Reply" the same way and select Edit.
+2. Ctrl+A in the instructions box and delete. Paste everything between
+   "PROMPT TEXT BELOW" and "PROMPT TEXT ABOVE" from
+   "Interpret Manager Reply (round 10 - replace all).txt".
+3. Put the 6 inputs back in place of [[Stage]], [[CurrentItem]],
+   [[PreviousQuestion]], [[LastAnswer]], [[IntakeJSON]] and
+   [[FollowUpsUsed]], as in Step 1 point 5.
+4. Output: select the Output box > JSON > Edit format. Delete the
+   current example and paste the one line under "OUTPUT EXAMPLE" at the
+   bottom of the file (it ends with "existing_job_fits":""}). Select
+   Apply.
+5. Select Save.
+6. Optional check: select Test with any sample values. The response
+   should include "existing_job_fits".
+
+STEP 3 - Topics (paste in this order: 01, 09, 11)
+---------------------------------------------------------------------
+For each topic:
+1. Job Jarvis > Topics > open the topic.
+2. Select ... (More, top right) > Open code editor.
+3. Ctrl+A, delete, paste the whole .yaml file.
+4. Select Save.
+
+01 Create New Position
+09 NP Title and Comparison
+11 NP Review Turn
+
+If topic 11 shows an error on "existing_job_fits" after saving, Copilot
+Studio is still using the old output of Interpret Manager Reply. Open
+topic 02 Continue New Position, select the Interpret Manager Reply node
+(id interpretManagerReply), and refresh or re-select the prompt so it
+picks up the new output. Save topic 02 without changing anything else,
+then save topic 11 again.
+
+STEP 4 - Test (one new position each, using Test your agent)
+---------------------------------------------------------------------
+Test A - a real difference goes into the job description
+  Create a Payroll Specialist II whose duties overlap Payroll Specialist
+  III. At the Similar jobs review, answer:
+    "It only handles routine exceptions; the complex ones go to the III."
+  Expect: the final review opens with what was updated, and the
+  exceptions duty now says routine exceptions.
+
+Test B - the same job is acknowledged
+  Same setup. At the Similar jobs review, answer:
+    "Honestly it's the same work as the Specialist III."
+  Expect: the final review opens with "Understood. If the work is the
+  same as the existing **Payroll Specialist III** ...", and the job
+  description is unchanged. If you submit, the HR email still shows the
+  possible-duplicate flag and your answer.
+
+Test C - nothing close
+  Create a role unlike any existing job. Expect: the Similar jobs review
+  names the closest job in one sentence, then "Shall I put together the
+  complete job description for your final review?". Answering "yes"
+  goes straight to the final review, with no extra note.
+
+Also look at the Similar jobs review message in Tests A and B: the
+question should be one short sentence naming the job (for example
+"Will this role resolve complex payroll exceptions like the Payroll
+Specialist III, or only routine ones?"), without repeating the Same line.

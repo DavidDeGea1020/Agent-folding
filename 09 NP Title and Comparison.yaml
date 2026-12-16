@@ -72,6 +72,11 @@ beginDialog:
               value: =false
 
             - kind: SetVariable
+              id: defaultClosestJob
+              variable: Global.NP_ClosestJob
+              value: =""
+
+            - kind: SetVariable
               id: markComparisonPendingAlways
               variable: Global.NP_ComparisonPending
               value: =true
@@ -115,6 +120,15 @@ beginDialog:
                       id: saveComparisonJSON
                       variable: Global.NP_ComparisonJSON
                       value: =JSON(Topic.CompareOut.structuredOutput)
+
+                    - kind: SetVariable
+                      id: saveClosestJob
+                      variable: Global.NP_ClosestJob
+                      value: |-
+                        =Coalesce(
+                          First(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) = "high")).title,
+                          First(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) = "medium")).title,
+                          "")
 
                     - kind: SetVariable
                       id: setComparisonOverlap

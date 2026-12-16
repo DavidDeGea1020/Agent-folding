@@ -210,6 +210,18 @@ beginDialog:
         - id: comparisonReply
           condition: =Global.NP_Stage = "ComparisonReview"
           actions:
+            - kind: ConditionGroup
+              id: managerSaysExistingJobFits
+              conditions:
+                - id: existingJobFits
+                  condition: =Global.NP_Interp.structuredOutput.existing_job_fits = "yes" && Not(IsBlank(Global.NP_ClosestJob))
+                  actions:
+                    - kind: SetVariable
+                      id: setExistingJobNote
+                      variable: Global.NP_ChangeNotes
+                      value: |-
+                        ="Understood. If the work is the same as the existing **" & Global.NP_ClosestJob & "**, that job description may already fit, and you may not need a new one. You can still submit this request, and I'll include your answer with it. If you'd rather stop here, just say cancel."
+
             - kind: BeginDialog
               id: goToFinalAfterComparison
               dialog: cr87b_JOBJARVIS.topic.NPFinalReview

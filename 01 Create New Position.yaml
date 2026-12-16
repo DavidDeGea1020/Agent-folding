@@ -171,6 +171,11 @@ beginDialog:
       value: =false
 
     - kind: SetVariable
+      id: setNPClosestJob
+      variable: init:Global.NP_ClosestJob
+      value: =""
+
+    - kind: SetVariable
       id: setNPPendingQuestion
       variable: init:Global.NP_PendingQuestion
       value: =""
