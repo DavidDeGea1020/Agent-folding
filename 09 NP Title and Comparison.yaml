@@ -131,9 +131,14 @@ beginDialog:
                           "")
 
                     - kind: SetVariable
+                      id: setComparisonQuestions
+                      variable: init:Topic.CompareQs
+                      value: =FirstN(Filter(Topic.CompareOut.structuredOutput.questions_for_manager, Not(IsBlank(Trim(text)))), 2)
+
+                    - kind: SetVariable
                       id: setComparisonOverlap
                       variable: init:Topic.HasOverlap
-                      value: =CountRows(Topic.CompareOut.structuredOutput.questions_for_manager) > 0
+                      value: =CountRows(Topic.CompareQs) > 0
 
                     - kind: SetVariable
                       id: saveComparisonMessage
@@ -142,13 +147,16 @@ beginDialog:
                         ="**Similar jobs review**" & Char(10) & Char(10) &
                         If(CountRows(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"])) > 0,
                           Concat(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"]),
-                            "**" & title & "** (" & Lower(similarity) & " similarity)" & Char(10) &
-                            "- Same: " & Coalesce(overlap, "Little shared work.") & Char(10) &
-                            "- Different: " & Coalesce(difference, "The draft doesn't show a clear difference yet."),
-                            Char(10) & Char(10)) & Char(10) & Char(10),
+                            "- **" & title & "**: " & If(Lower(similarity) = "high", "close match", "partial overlap") & Char(10) &
+                            "    - Same: " & Coalesce(Trim(overlap), "Little shared work.") & Char(10) &
+                            "    - Different: " & Coalesce(Trim(difference), "The draft doesn't show a clear difference yet."),
+                            Char(10)) & Char(10) & Char(10),
                           "") &
                         Coalesce(Trim(Topic.CompareOut.structuredOutput.manager_message), "None of the existing jobs I reviewed overlap closely with this role.") &
-                        If(Topic.HasOverlap, Char(10) & Char(10) & First(Topic.CompareOut.structuredOutput.questions_for_manager).text, "")
+                        Switch(CountRows(Topic.CompareQs),
+                          0, "",
+                          1, Char(10) & Char(10) & Trim(First(Topic.CompareQs).text),
+                          Char(10) & Char(10) & "To make the difference clear in the job description:" & Char(10) & Concat(Topic.CompareQs, "- " & Trim(text), Char(10)))
 
                     - kind: SetVariable
                       id: saveComparisonHasQuestion
@@ -193,7 +201,7 @@ beginDialog:
               id: setTitleLine
               variable: Topic.TitleLine
               value: |-
-                ="**Title review**" & Char(10) & Char(10) & Coalesce(Trim(Topic.TitleOut.structuredOutput.manager_message), "The title **" & Global.NP_Intake.RequestedTitle & "** fits the work described.") & Char(10) & Char(10)
+                ="**Title review**" & Char(10) & Char(10) & "The title **" & Global.NP_Intake.RequestedTitle & "** fits the work described." & Char(10) & Char(10)
 
             - kind: ConditionGroup
               id: titleHasConcerns

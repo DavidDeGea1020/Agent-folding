@@ -1,0 +1,119 @@
+JOB JARVIS (cr87b_JOBJARVIS) - ROUND 11 (similar jobs review, and side questions after a restart)
+=====================================================================
+Requires round 10 (topics 01, 09, 11, and both round 10 prompts). If you
+haven't pasted round 10's topics 01 and 11 yet, do those first, from the
+round 10 zip.
+
+No flow changes. No flow inputs or outputs change. The HR email is built
+from the same comparison JSON with the same keys.
+
+What changes
+---------------------------------------------------------------------
+1. A cleaner similar-jobs layout. Each job is one bullet, with its Same
+   and Different lines underneath, so the jobs no longer run into each
+   other or into the assessment.
+2. When the title fits, the title review is one line instead of a
+   paragraph.
+3. Up to two questions. One shows as its own line; two show as bullets
+   under "To make the difference clear in the job description:".
+4. Every question has to pass an intentionality test: its answer must
+   change a specific duty, the Purpose, what the role owns or can
+   approve, or settle whether it's the same job. Minor details (like
+   which timekeeping records it touches) are no longer asked.
+5. The assessment states a verdict and never asks or tells the manager
+   to "clarify" anything; only the questions do that.
+6. Two near-identical existing jobs no longer show the same Same
+   sentence twice. The Different lines state facts only (no "but it
+   does not say whether...").
+7. The manager's answers, to one or both questions, become one draft
+   revision that rewords the affected duties. This includes picking the
+   narrower option, such as "only routine ones". The final review opens
+   with what changed.
+8. (From earlier today) Topic 02: side questions and other requests
+   after "start over" now get answered.
+
+How the turn from Test run 10 should now read (illustrative)
+---------------------------------------------------------------------
+**Title review**
+
+The title **Payroll Specialist II** fits the work described.
+
+**Similar jobs review**
+
+- **Payroll & Benefits Specialist**: partial overlap
+    - Same: Both process payroll changes, audit timecards, and help
+      employees with timekeeping issues.
+    - Different: The Specialist also administers benefits, which this
+      role doesn't do.
+- **Payroll and Total Rewards Analyst**: partial overlap
+    - Same: The same work as the Payroll & Benefits Specialist.
+    - Different: The Analyst also supports benefits and compensation
+      work and calls for 5-7 years of experience.
+
+This role is the payroll-only part of the Payroll & Benefits
+Specialist's work, centered on owning the exception queue, and that
+focus sets it apart.
+
+Shall I put together the complete job description for your final review?
+
+(With a real open point, for example the complexity of the exceptions
+or the approval limit, you'd instead see one question, or two as
+bullets.)
+
+Files in this zip
+---------------------------------------------------------------------
+Compare With Similar Jobs (round 11 - replace all).txt
+Interpret Manager Reply (round 11 - replace all).txt
+02 Continue New Position.yaml       same file as the restart fix sent earlier
+09 NP Title and Comparison.yaml
+
+
+STEP 1 - Compare With Similar Jobs prompt
+---------------------------------------------------------------------
+1. Job Jarvis > Tools > Compare With Similar Jobs > Edit.
+2. Click in the instructions box, Ctrl+A, delete.
+3. Paste everything between "PROMPT TEXT BELOW" and "PROMPT TEXT ABOVE".
+4. Replace [[IntakeJSON]], [[DraftJSON]], [[KSAsJSON]] and
+   [[ExistingJobsJSON]] with the inputs of the same names: delete the
+   placeholder, keep the cursor there, "+ Add content" (or type /) >
+   Text > pick the input.
+5. Don't touch Output. Save.
+
+STEP 2 - Interpret Manager Reply prompt
+---------------------------------------------------------------------
+1. Open Interpret Manager Reply > Edit.
+2. Ctrl+A in the instructions box, delete, and paste the text between the
+   two marker lines.
+3. Replace [[Stage]], [[CurrentItem]], [[PreviousQuestion]],
+   [[LastAnswer]], [[IntakeJSON]] and [[FollowUpsUsed]] with their inputs.
+4. Output: no change from round 10 (it already has existing_job_fits).
+   Save.
+
+STEP 3 - Topics
+---------------------------------------------------------------------
+For each one: Topics > open it > ... (More) > Open code editor > Ctrl+A >
+paste the file > Save.
+  02 Continue New Position
+  09 NP Title and Comparison
+
+STEP 4 - Test
+---------------------------------------------------------------------
+A. Rerun Test run 10 exactly (HR generalist, start over, Payroll
+   Specialist II, the same answers). At the Similar jobs review, check:
+   - each job is a bullet with Same and Different underneath, and the
+     assessment and questions are separate paragraphs;
+   - the title review is one line;
+   - the assessment asks nothing;
+   - any question is one sentence, and you can tell which duty your
+     answer would change;
+   - no Same sentence is repeated word for word.
+B. If you get two questions, answer both in one message, for example:
+     "only routine ones, and yes up to $500"
+   Expect: the final review opens with what changed, and both duties are
+   reworded.
+C. If you get one question, answer with the narrower option, for example:
+     "just audits timecards and answers questions"
+   Expect: the relevant duty is reworded to that scope.
+D. Check how the nested bullets render in M365 Copilot. If the Same and
+   Different lines don't indent under each job, tell me and I'll switch
+   to a layout without nesting.
