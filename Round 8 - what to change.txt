@@ -1,0 +1,160 @@
+JOB JARVIS (cr87b_JOBJARVIS) - ROUND 8 (after Test run 7)
+=====================================================================
+No flow changes. No flow inputs or outputs change.
+These topics use the cr87b_JOBJARVIS schema names.
+
+
+1. TOPICS - paste these 6 over the current ones
+---------------------------------------------------------------------
+Paste 01 first (it creates 3 new variables: Global.NP_SkippedItems,
+Global.NP_SkipRevisited, Global.NP_ClarifyPending).
+
+01 Create New Position      the 3 new variables
+12 NP Intake Turn           readiness: the mid-intake check is removed
+                            (faster duties turn); the pre-draft check
+                            runs once, knows what was already asked or
+                            skipped, and may ask ONE detail question
+                            that makes the draft more accurate.
+                            skipped questions: remembered, not asked
+                            again during the intake, then each is asked
+                            once more before the first draft ("you
+                            skipped this earlier... you can still leave
+                            it open"). An answer given in the meantime
+                            cancels the revisit. "Not sure" and "let HR
+                            decide" are answers and are not revisited.
+06 NP Show Draft            remembers when a clarifying question was
+07 NP Show KSAs               shown, so a reply that only answers it
+11 NP Review Turn             gets "Understood, I'll leave that as it
+                              is." and the approval question again,
+                              instead of jumping to the next step
+09 NP Title and Comparison  - the title review no longer receives the
+                              readiness notes (the cause of Test run 7's
+                              off-topic title questions)
+                            - "Title review" header on both the concern
+                              turn and the results turn
+                            - a title question only when the review
+                              actually has a concern
+                            - "Similar jobs review" lists each close job
+                              as:
+                                **Title** (high similarity)
+                                - Same: ...
+                                - Different: ...
+                              then the assessment, then ONE question if
+                              the overlap needs the manager's input,
+                              otherwise "Shall I put together the
+                              complete job description for your final
+                              review?"
+
+
+2. COMPARE WITH SIMILAR JOBS PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Compare With Similar Jobs (round 8 - replace all).txt".
+The output format is unchanged (no need to edit it).
+What changes:
+- It ignores generic shared work (following policy, answering routine
+  questions, opening accounts) and only counts real core overlap.
+- It credits differences the draft already shows (client segment,
+  products, level, people leadership, authority, scope).
+- It asks only when the overlap is meaningful and unexplained, and the
+  question names the closest job, the shared work, and the one
+  difference that matters, or asks whether the overlap is intentional.
+- manager_message is now the assessment only (no question in it); it
+  also reads better as "Agent analysis" in the HR email.
+
+
+3. READINESS REVIEW PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Readiness Review (round 8 - replace all).txt". Same prompt, same
+ID, same input name, same output format (no need to edit the format).
+It now does two jobs, once, right before the first draft:
+- HR observations, without flagging what the intake already settled
+  (no NMLS flag when NMLS is Yes; no new-vs-replacement flag once the
+  request type says Replacement). These go to the Draft prompt and to
+  Final Check, which passes on to HR only what the final draft still
+  supports.
+- At most one question, only when the answer changes what the draft
+  says: a core duty too vague to write ("handles exceptions"), an owned
+  area or approval authority too vague to word, or a contradiction the
+  intake hasn't already asked about. It never asks for more duties,
+  about the title, sales, NMLS, pay, or anything answered or skipped.
+  Most intakes get no question.
+
+
+3b. TITLE LEVEL REVIEW PROMPT - five edits (your prompt)
+---------------------------------------------------------------------
+Why: in Test run 7 the title review asked whether the role was new or
+a replacement (already answered) and about NMLS and licenses (not a
+title question), and the question was hard to follow.
+
+a) Right after the paragraph that starts "Rules that depend on an empty
+   field do not apply.", add this paragraph:
+  SCOPE OF THIS REVIEW
+  This review is about the title only: its family, level, people-leadership tier, scope, and format. Never ask about, flag, or comment on anything else, such as whether the position is new or a replacement, the business reason, NMLS, licenses, certifications, education, department, or reporting line; other checks cover those. Never ask about anything the intake or draft already answers.
+
+b) Find:
+  - readiness_review: raise one of its concerns only if the current inputs still support it.
+Replace with:
+  - readiness_review: use only its title, level, people-leadership, or scope concerns, and only if the current inputs still support them. Ignore everything else in it.
+
+c) Find:
+  - "consistent": no concerns. findings and hr_flags are []. If the inputs are too thin to judge, you may add one question about the work.
+Replace with:
+  - "consistent": no concerns. findings, hr_flags, and questions_for_manager are [].
+
+d) In WRITING RULES, find the line that starts "- manager_message: 2 to 5 sentences" and add this sentence to the end of it:
+  Put any question only in questions_for_manager, never in manager_message.
+
+e) Find the line that starts "- questions_for_manager: at most 2." and replace the whole line with:
+  - questions_for_manager: [] unless the result is concerns or no_title. For concerns, exactly one question about the main concern that a manager can answer in a sentence. Name the specific mismatch in plain words and ask for the one fact that would resolve it, or whether they want to keep the requested title or propose a different one. Good: "The title says Supervisor, but the role has one direct report. Will it have two or more direct reports, or do you want to keep the Supervisor title with one?" Bad: "Please reconcile the duties with the people-leadership designation." Never ask more than one thing, and never use jargon such as "tier", "designation", or "reconcile".
+
+The output format is unchanged.
+
+
+4. INTERPRET MANAGER REPLY PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Interpret Manager Reply (round 8).txt". Changes:
+- "skip" is only for skipping or postponing the question ("skip",
+  "next", "come back to that", "not now"); "not sure" and "let HR
+  decide" are answers.
+- Answering a clarifying question ("no, keep sales as yes") is an
+  answer, not approval of the draft.
+- "Replacing a banker who moved" sets the request type to Replacement
+  directly instead of asking.
+- An answer to the pre-draft detail question is worked into the
+  existing duty or scope text instead of replacing it.
+- When a skipped or unsure item is answered later, its HR note is
+  dropped.
+Inputs and output format unchanged.
+
+
+5. INTAKE REPLY PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Intake Reply prompt (round 8 - replace all).txt". Changes:
+- After a skip it says it will come back to that question before the
+  draft (which is now true).
+- On the revisit it may say the manager can still leave it open.
+Inputs and output unchanged.
+
+
+6. TEST
+---------------------------------------------------------------------
+Re-run Test run 7 word for word. Expected:
+- "can we skip this for now?" -> "we'll come back to that before the
+  draft", then direct reports.
+- "let HR decide" (education) -> saved, not revisited.
+- After "none" (certifications): one message reminding you that you
+  skipped who the role reports to. Answer with a name -> directory
+  match, then the first draft. Or say "leave it" -> the first draft.
+- "remove the sales goals duty" -> explained refusal plus the clarifying
+  question. "no, keep sales as yes" -> "Understood, I'll leave that as
+  it is." and the draft question again (not the KSAs).
+- No readiness question in the middle of the intake. At most one
+  short detail question right before the draft, and only if a duty or
+  approval is too vague to write.
+- After the KSAs: "**Title review**" with no question unless the title
+  itself has a problem, then "**Similar jobs review**" with Same /
+  Different per close job and at most one plain question.
+
+Simulation: 48/48 scenarios pass on both topic sets (new: Test run 7
+replay, four skip scenarios, the single pre-draft question). All 34
+planted-bug checks are caught.

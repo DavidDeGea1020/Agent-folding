@@ -46,6 +46,11 @@ beginDialog:
         If(IsBlank(Global.NP_PendingQuestion), "", " Instead, I asked this question: " & Global.NP_PendingQuestion)
 
     - kind: SetVariable
+      id: rememberClarifyingDraft
+      variable: Global.NP_ClarifyPending
+      value: =Not(IsBlank(Global.NP_PendingQuestion))
+
+    - kind: SetVariable
       id: clearPendingQuestionDraft
       variable: Global.NP_PendingQuestion
       value: =""

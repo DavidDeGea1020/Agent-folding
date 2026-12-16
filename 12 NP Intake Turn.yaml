@@ -23,6 +23,28 @@ beginDialog:
       variable: init:Topic.FollowNote
       value: =""
 
+    - kind: ConditionGroup
+      id: trackSkippedQuestions
+      conditions:
+        - id: managerSkippedQuestion
+          condition: |-
+            =Global.NP_Interp.structuredOutput.action = "skip" && Global.NP_CurrentItem <> "RequestedTitle" && CountRows(Filter(Global.NP_Questions, Key = Global.NP_CurrentItem)) > 0 && Not((";" & Global.NP_CurrentItem & ";") in Global.NP_SkippedItems)
+          actions:
+            - kind: SetVariable
+              id: addSkippedQuestion
+              variable: Global.NP_SkippedItems
+              value: =Global.NP_SkippedItems & Global.NP_CurrentItem & ";"
+
+        - id: skippedQuestionAnsweredLater
+          condition: |-
+            =Global.NP_Interp.structuredOutput.action <> "skip" && Not(IsBlank(Global.NP_Interp.structuredOutput.changed_fields))
+          actions:
+            - kind: SetVariable
+              id: closeAnsweredSkips
+              variable: Global.NP_SkipRevisited
+              value: |-
+                =Global.NP_SkipRevisited & Concat(Filter(Global.NP_Questions, (";" & Key & ";") in Global.NP_SkippedItems && Not((";" & Key & ";") in Global.NP_SkipRevisited) && Switch(Key, "DirectReports", "HasDirectReports", "Certifications", "LicenseStatus", Key) in Global.NP_Interp.structuredOutput.changed_fields), Key & ";")
+
     - kind: SetVariable
       id: initExtraSaved
       variable: init:Topic.ExtraSaved
@@ -242,6 +264,7 @@ beginDialog:
       variable: init:Topic.OpenItems
       value: |-
         =Filter(Global.NP_Questions,
+          Not((";" & Key & ";") in Global.NP_SkippedItems) && (
           (Not(Key in ["RequestedTitle", "Sales", "RelationshipManager", "NMLS"]) && Not((";" & Key & ";") in Global.NP_AskedItems)) ||
           Switch(Key,
             "RequestedTitle", IsBlank(Global.NP_Intake.RequestedTitle),
@@ -261,7 +284,7 @@ beginDialog:
             "Experience", IsBlank(Global.NP_Intake.Experience),
             "Certifications", IsBlank(Global.NP_Intake.LicenseStatus),
             false
-          )
+          ))
         )
 
     - kind: SetVariable
@@ -354,60 +377,38 @@ beginDialog:
               variable: Global.NP_FollowUpsUsed
               value: =Global.NP_FollowUpsUsed & "DutiesMore;"
 
+    - kind: SetVariable
+      id: setRevisitItem
+      variable: init:Topic.Revisit
+      value: |-
+        =First(Filter(Global.NP_Questions, (";" & Key & ";") in Global.NP_SkippedItems && Not((";" & Key & ";") in Global.NP_SkipRevisited) && Key <> Global.NP_CurrentItem))
+
     - kind: ConditionGroup
-      id: readinessCheckpointA
+      id: revisitSkippedQuestion
       conditions:
-        - id: runReadinessA
-          condition: |-
-            =IsBlank(Topic.FollowAsk) && Not(IsBlank(Global.NP_Intake.DailyWork)) && ";DailyWork;" in Global.NP_AskedItems && Not("RunA;" in Global.NP_ReadinessRuns)
+        - id: skippedQuestionToRevisit
+          condition: =IsBlank(Topic.FollowAsk) && IsBlank(Topic.Next) && Not(IsBlank(Topic.Revisit))
           actions:
-            - kind: InvokeAIBuilderModelAction
-              id: readinessReviewA
-              input:
-                binding:
-                  IntakeJSON: |-
-                    =JSON({captured: Global.NP_Intake, still_to_be_asked: Concat(Topic.OpenItems, Item, "; ")})
-              output:
-                binding:
-                  predictionOutput: Topic.ReadyA
-              aIModelId: fcfce519-5806-4c2a-a6a1-96de3eeecd0e
+            - kind: SetVariable
+              id: setRevisitAsk
+              variable: Topic.FollowAsk
+              value: =Topic.Revisit.Ask
 
             - kind: SetVariable
-              id: markReadinessARun
-              variable: Global.NP_ReadinessRuns
-              value: =Global.NP_ReadinessRuns & "RunA;"
+              id: setRevisitItem2
+              variable: Topic.FollowItem
+              value: =Topic.Revisit.Key
 
             - kind: SetVariable
-              id: saveReadinessA
-              variable: Global.NP_ReadinessJSON
-              value: =JSON(Topic.ReadyA.structuredOutput)
+              id: setRevisitNote
+              variable: Topic.FollowNote
+              value: |-
+                ="The manager skipped this question earlier (" & Topic.Revisit.Item & "). Before the first draft, remind them in a few words that they skipped it, ask it again, and say they can still leave it open if they don't know yet."
 
-            - kind: ConditionGroup
-              id: readinessAHasQuestion
-              conditions:
-                - id: readinessANeedsMore
-                  condition: |-
-                    =Not(Topic.ReadyA.structuredOutput.ready_to_draft) && CountRows(Topic.ReadyA.structuredOutput.questions) > 0 && First(Topic.ReadyA.structuredOutput.questions).section = "Principal Duties" && Not("DutiesMore;" in Global.NP_FollowUpsUsed)
-                  actions:
-                    - kind: SetVariable
-                      id: setReadinessAAsk
-                      variable: Topic.FollowAsk
-                      value: =First(Topic.ReadyA.structuredOutput.questions).ask
-
-                    - kind: SetVariable
-                      id: setReadinessAItem
-                      variable: Topic.FollowItem
-                      value: ="FollowUp"
-
-                    - kind: SetVariable
-                      id: setReadinessANote
-                      variable: Topic.FollowNote
-                      value: ="Ask for the specific detail plainly."
-
-                    - kind: SetVariable
-                      id: markReadinessAUsed
-                      variable: Global.NP_FollowUpsUsed
-                      value: =Global.NP_FollowUpsUsed & "ReadinessA-" & First(Topic.ReadyA.structuredOutput.questions).section & ";"
+            - kind: SetVariable
+              id: markRevisited
+              variable: Global.NP_SkipRevisited
+              value: =Global.NP_SkipRevisited & Topic.Revisit.Key & ";"
 
     - kind: ConditionGroup
       id: readinessCheckpointB
@@ -421,7 +422,7 @@ beginDialog:
               input:
                 binding:
                   IntakeJSON: |-
-                    =JSON({captured: Global.NP_Intake, still_to_be_asked: ""})
+                    =JSON({captured: Global.NP_Intake, people_leadership: Global.NP_PeopleLeadership, already_asked: Global.NP_FollowUpsUsed, skipped: Global.NP_SkippedItems})
               output:
                 binding:
                   predictionOutput: Topic.ReadyB
@@ -442,7 +443,7 @@ beginDialog:
               conditions:
                 - id: readinessBNeedsMore
                   condition: |-
-                    =Not(Topic.ReadyB.structuredOutput.ready_to_draft) && CountRows(Topic.ReadyB.structuredOutput.questions) > 0 && Not(("ReadinessA-" & First(Topic.ReadyB.structuredOutput.questions).section & ";") in Global.NP_FollowUpsUsed) && Not(First(Topic.ReadyB.structuredOutput.questions).section = "Principal Duties" && "DutiesMore;" in Global.NP_FollowUpsUsed)
+                    =Not(Topic.ReadyB.structuredOutput.ready_to_draft) && CountRows(Topic.ReadyB.structuredOutput.questions) > 0 && Not(IsBlank(First(Topic.ReadyB.structuredOutput.questions).ask))
                   actions:
                     - kind: SetVariable
                       id: setReadinessBAsk
@@ -457,7 +458,7 @@ beginDialog:
                     - kind: SetVariable
                       id: setReadinessBNote
                       variable: Topic.FollowNote
-                      value: ="This is the last question before the first draft. Ask it plainly and specifically."
+                      value: ="This is the one clarifying question before the first draft. Say in a few words that one detail will make the draft more accurate, then ask it plainly."
 
                     - kind: SetVariable
                       id: markReadinessBUsed

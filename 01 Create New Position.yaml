@@ -176,6 +176,21 @@ beginDialog:
       value: =""
 
     - kind: SetVariable
+      id: setNPSkippedItems
+      variable: init:Global.NP_SkippedItems
+      value: =";"
+
+    - kind: SetVariable
+      id: setNPSkipRevisited
+      variable: init:Global.NP_SkipRevisited
+      value: =";"
+
+    - kind: SetVariable
+      id: setNPClarifyPending
+      variable: init:Global.NP_ClarifyPending
+      value: =false
+
+    - kind: SetVariable
       id: setNPAskedItems
       variable: init:Global.NP_AskedItems
       value: =";"

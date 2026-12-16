@@ -47,6 +47,11 @@ beginDialog:
         If(IsBlank(Global.NP_PendingQuestion), "", " Instead of asking about the KSAs, I asked this question: " & Global.NP_PendingQuestion)
 
     - kind: SetVariable
+      id: rememberClarifyingKSA
+      variable: Global.NP_ClarifyPending
+      value: =Not(IsBlank(Global.NP_PendingQuestion))
+
+    - kind: SetVariable
       id: clearPendingQuestionKSA
       variable: Global.NP_PendingQuestion
       value: =""

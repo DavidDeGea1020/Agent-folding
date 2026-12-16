@@ -33,6 +33,16 @@ beginDialog:
       value: =Topic.Action in ["approve", "submit", "skip"]
 
     - kind: SetVariable
+      id: readClarifying
+      variable: init:Topic.WasClarifying
+      value: =Global.NP_ClarifyPending
+
+    - kind: SetVariable
+      id: resetClarifying
+      variable: Global.NP_ClarifyPending
+      value: =false
+
+    - kind: SetVariable
       id: resetDraftChanged
       variable: Global.NP_DraftChanged
       value: =false
@@ -119,6 +129,34 @@ beginDialog:
             - kind: BeginDialog
               id: showRevisedDraft
               dialog: cr87b_JOBJARVIS.topic.NPShowDraft
+
+        - id: clarificationAnswered
+          condition: =Topic.WasClarifying && Global.NP_Stage in ["DraftReview", "KSAReview"] && Topic.Action in ["answer", "skip"] && Topic.Target = "none"
+          actions:
+            - kind: SetVariable
+              id: buildClarifiedReply
+              variable: init:Topic.ClarifiedMsg
+              value: |-
+                =If(IsBlank(Global.NP_ChangeNotes), "Understood, I'll leave that as it is.", Global.NP_ChangeNotes) & Char(10) & Char(10) &
+                If(Global.NP_Stage = "DraftReview",
+                  "With that settled, does the rest of the draft look right, or is there anything you'd like to change?",
+                  "With that settled, do the Knowledge, Skills, and Abilities fit the role, or is there anything you'd like to add, change, or remove?")
+
+            - kind: SetVariable
+              id: sendClarifiedReply
+              variable: Global.NP_Reply
+              value: |-
+                =Topic.ClarifiedMsg
+
+            - kind: SetVariable
+              id: setLastAskClarified
+              variable: Global.NP_LastAsk
+              value: =Topic.ClarifiedMsg
+
+            - kind: SetVariable
+              id: clearChangeNotesClarified
+              variable: Global.NP_ChangeNotes
+              value: =""
 
         - id: draftApproved
           condition: =Global.NP_Stage = "DraftReview" && Topic.Approved
