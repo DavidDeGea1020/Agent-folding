@@ -14,10 +14,28 @@ beginDialog:
       value: =Not(IsBlank(Global.NP_Interp.structuredOutput.changed_fields))
 
     - kind: SetVariable
+      id: setUndo
+      variable: init:Topic.Undo
+      value: =Global.NP_Interp.structuredOutput.action = "undo"
+
+    - kind: SetVariable
+      id: setGoBackItem
+      variable: init:Topic.GoBack
+      value: =First(Filter(Global.NP_Questions, Key = Global.NP_Interp.structuredOutput.go_back_item))
+
+    - kind: SetVariable
+      id: setFactsOnly
+      variable: init:Topic.FactsOnly
+      value: |-
+        =Topic.FactChange && CountRows(Filter(Split(Global.NP_Interp.structuredOutput.changed_fields, ","), Not(IsBlank(Trim(Value))) && Not(Trim(Value) in ["BusinessReason", "RequestType"]))) = 0
+
+    - kind: SetVariable
       id: setTarget
       variable: init:Topic.Target
       value: |-
-        =If(Global.NP_Interp.structuredOutput.revision_target in ["draft", "ksas", "both"], Global.NP_Interp.structuredOutput.revision_target, If(Topic.FactChange, "draft", "none"))
+        =If(Topic.Undo, If(Global.NP_CanUndo, "both", "none"),
+          If(Global.NP_Interp.structuredOutput.revision_target in ["draft", "ksas", "both"], Global.NP_Interp.structuredOutput.revision_target,
+            If(Topic.FactsOnly, "facts", If(Topic.FactChange, "draft", "none"))))
 
     - kind: SetVariable
       id: setRev
@@ -26,6 +44,14 @@ beginDialog:
         =Trim(Global.NP_Interp.structuredOutput.revision_request & If(Topic.FactChange, " Reflect these corrected facts from the manager: " & Global.NP_Interp.structuredOutput.saved_summary & ".", "") &
           If(Topic.FactChange && ("HasDirectReports" in Global.NP_Interp.structuredOutput.changed_fields || "DirectReportCount" in Global.NP_Interp.structuredOutput.changed_fields),
             " People leadership is now: " & Global.NP_PeopleLeadership & ". Apply the people-leadership rules for that status now, adding or removing the standard people-leadership duties as needed.", ""))
+
+    - kind: SetVariable
+      id: flagTitleRerunForKeyFacts
+      variable: Global.NP_TitleRerun
+      value: |-
+        =Global.NP_TitleRerun || (Global.NP_TitleReviewJSON <> "" &&
+          ((Topic.FactChange && CountRows(Filter(Split(Global.NP_Interp.structuredOutput.changed_fields, ","), Trim(Value) in ["HasDirectReports", "DirectReportCount", "Sales", "RelationshipManager"])) > 0) ||
+           (Topic.Undo && Global.NP_CanUndo)))
 
     - kind: SetVariable
       id: setApproved
@@ -53,10 +79,109 @@ beginDialog:
       value: =""
 
     - kind: ConditionGroup
+      id: undoLastChange
+      conditions:
+        - id: undoAvailable
+          condition: =Topic.Undo && Global.NP_CanUndo
+          actions:
+            - kind: SetVariable
+              id: restoreDraft
+              variable: Global.NP_Draft
+              value: =Global.NP_DraftPrev
+
+            - kind: SetVariable
+              id: restoreKSAs
+              variable: Global.NP_KSAs
+              value: =Global.NP_KSAsPrev
+
+            - kind: SetVariable
+              id: restoreIntake
+              variable: Global.NP_Intake
+              value: =Global.NP_IntakePrev
+
+            - kind: SetVariable
+              id: restoreLeadership
+              variable: Global.NP_PeopleLeadership
+              value: =Global.NP_PLPrev
+
+            - kind: SetVariable
+              id: undoUsed
+              variable: Global.NP_CanUndo
+              value: =false
+
+            - kind: SetVariable
+              id: clearPendingAfterUndo
+              variable: Global.NP_PendingQuestion
+              value: =""
+
+            - kind: SetVariable
+              id: markDraftChangedUndo
+              variable: Global.NP_DraftChanged
+              value: =true
+
+            - kind: SetVariable
+              id: setUndoNote
+              variable: Global.NP_ChangeNotes
+              value: ="I put back the version from before your last change."
+
+        - id: nothingToUndo
+          condition: =Topic.Undo
+          actions:
+            - kind: SetVariable
+              id: setNothingToUndoNote
+              variable: Global.NP_ChangeNotes
+              value: ="There isn't a change to undo right now."
+
+    - kind: ConditionGroup
+      id: snapshotBeforeChange
+      conditions:
+        - id: changeComing
+          condition: =Topic.Target <> "none" && Not(Topic.Undo)
+          actions:
+            - kind: SetVariable
+              id: saveDraftPrev
+              variable: init:Global.NP_DraftPrev
+              value: =Global.NP_Draft
+
+            - kind: SetVariable
+              id: saveKSAsPrev
+              variable: init:Global.NP_KSAsPrev
+              value: =Global.NP_KSAs
+
+            - kind: SetVariable
+              id: saveIntakePrev
+              variable: init:Global.NP_IntakePrev
+              value: =Global.NP_IntakeBeforeTurn
+
+            - kind: SetVariable
+              id: saveLeadershipPrev
+              variable: init:Global.NP_PLPrev
+              value: =Global.NP_PLBeforeTurn
+
+            - kind: SetVariable
+              id: undoNowAvailable
+              variable: Global.NP_CanUndo
+              value: =true
+
+    - kind: ConditionGroup
+      id: factsOnlyNote
+      conditions:
+        - id: onlyRequestFactsChanged
+          condition: =Topic.Target = "facts"
+          actions:
+            - kind: SetVariable
+              id: setFactsNote
+              variable: Global.NP_ChangeNotes
+              value: |-
+                ="Got it, I've updated " &
+                If("BusinessReason" in Global.NP_Interp.structuredOutput.changed_fields && "RequestType" in Global.NP_Interp.structuredOutput.changed_fields, "the business reason and whether this is a new or replacement position",
+                  If("BusinessReason" in Global.NP_Interp.structuredOutput.changed_fields, "the business reason", "whether this is a new or replacement position")) & "."
+
+    - kind: ConditionGroup
       id: recordManagerResponses
       conditions:
         - id: respondingToTitleReview
-          condition: =Global.NP_Stage = "TitleReview"
+          condition: =Global.NP_Stage = "TitleReview" && IsBlank(Topic.GoBack.Key) && Not(Topic.Undo)
           actions:
             - kind: SetVariable
               id: appendTitleResponse
@@ -64,7 +189,7 @@ beginDialog:
               value: =Trim(Global.NP_TitleResponse & " " & System.Activity.Text)
 
         - id: respondingToComparison
-          condition: =Global.NP_Stage = "ComparisonReview" && Global.NP_ComparisonQuestionAsked
+          condition: =Global.NP_Stage = "ComparisonReview" && Global.NP_ComparisonQuestionAsked && IsBlank(Topic.GoBack.Key) && Not(Topic.Undo)
           actions:
             - kind: SetVariable
               id: appendComparisonResponse
@@ -75,7 +200,7 @@ beginDialog:
       id: applyChangesIfAny
       conditions:
         - id: hasContentChange
-          condition: =Topic.Target <> "none"
+          condition: =Topic.Target in ["draft", "ksas", "both"] && Not(Topic.Undo)
           actions:
             - kind: SetVariable
               id: passChangeTarget
@@ -94,6 +219,56 @@ beginDialog:
     - kind: ConditionGroup
       id: nextStepByStage
       conditions:
+        - id: goBackDuringReview
+          condition: =Not(IsBlank(Topic.GoBack.Key)) && Topic.Target = "none"
+          actions:
+            - kind: SetVariable
+              id: buildGoBackReply
+              variable: init:Topic.GoBackMsg
+              value: |-
+                =If(Topic.GoBack.Key in ["PrimaryPurpose", "DailyWork", "OwnedScope", "Decisions", "Education", "Experience", "Certifications"],
+                  "Sure. Tell me what you'd like to change about the " & Topic.GoBack.Item & ", and I'll update the job description.",
+                  "Sure. Right now the " &
+                  Switch(Topic.GoBack.Key,
+                    "RequestedTitle", "title", "Sales", "answer on sales goals", "RelationshipManager", "answer on a client portfolio", "NMLS", "answer on NMLS",
+                    "BusinessReason", "business reason", "RequestType", "request type", "ReportsTo", "supervisor", "DirectReports", "answer on direct reports", "Department", "department", Topic.GoBack.Item) &
+                  " is: **" &
+                  Coalesce(Trim(Switch(Topic.GoBack.Key,
+                    "RequestedTitle", Global.NP_Intake.RequestedTitle,
+                    "Sales", Global.NP_Intake.Sales,
+                    "RelationshipManager", Global.NP_Intake.RelationshipManager,
+                    "NMLS", Global.NP_Intake.NMLS,
+                    "BusinessReason", Global.NP_Intake.BusinessReason,
+                    "RequestType", Global.NP_Intake.RequestType,
+                    "ReportsTo", Global.NP_Intake.ReportsTo,
+                    "DirectReports", Global.NP_Intake.HasDirectReports & If(IsBlank(Global.NP_Intake.DirectReportCount), "", " (" & Global.NP_Intake.DirectReportCount & ")"),
+                    "Department", Global.NP_Intake.Department,
+                    "")), "not answered yet") &
+                  "**. What should it be?")
+
+            - kind: SetVariable
+              id: sendGoBackReply
+              variable: Global.NP_Reply
+              value: =Topic.GoBackMsg
+
+            - kind: SetVariable
+              id: setLastAskGoBack
+              variable: Global.NP_LastAsk
+              value: =Topic.GoBackMsg
+
+        - id: undoWithNothingToUndo
+          condition: =Topic.Undo && Topic.Target = "none"
+          actions:
+            - kind: SetVariable
+              id: sendNothingToUndo
+              variable: Global.NP_Reply
+              value: ="There isn't a change to undo right now. Just let me know if this looks right, or tell me what you'd like to change."
+
+            - kind: SetVariable
+              id: clearNothingToUndoNote
+              variable: Global.NP_ChangeNotes
+              value: =""
+
         - id: pendingQuestionDuringChecks
           condition: =Not(IsBlank(Global.NP_PendingQuestion)) && Global.NP_Stage in ["TitleReview", "ComparisonReview"]
           actions:
@@ -162,6 +337,11 @@ beginDialog:
           condition: =Global.NP_Stage = "DraftReview" && Topic.Approved
           actions:
             - kind: SetVariable
+              id: closeUndoAtKSAs
+              variable: Global.NP_CanUndo
+              value: =false
+
+            - kind: SetVariable
               id: clearKSARevForFirstBuild
               variable: Global.NP_KSARevRequest
               value: =""
@@ -194,7 +374,7 @@ beginDialog:
             - kind: SetVariable
               id: setTitleRerun
               variable: Global.NP_TitleRerun
-              value: =Topic.Target <> "none"
+              value: =Global.NP_TitleRerun || Topic.Target <> "none"
 
             - kind: BeginDialog
               id: goToTitleAfterTitleReply
@@ -245,4 +425,4 @@ beginDialog:
           id: sendNudge
           variable: Global.NP_Reply
           value: |-
-            ="Just let me know if this looks right, or tell me what you'd like to change."
+            =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) & "Just let me know if this looks right, or tell me what you'd like to change."

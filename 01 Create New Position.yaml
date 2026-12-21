@@ -176,6 +176,21 @@ beginDialog:
       value: =""
 
     - kind: SetVariable
+      id: setNPComparedSig
+      variable: init:Global.NP_ComparedSig
+      value: =""
+
+    - kind: SetVariable
+      id: setNPComparedDutyCount
+      variable: init:Global.NP_ComparedDutyCount
+      value: =0
+
+    - kind: SetVariable
+      id: setNPCanUndo
+      variable: init:Global.NP_CanUndo
+      value: =false
+
+    - kind: SetVariable
       id: setNPPendingQuestion
       variable: init:Global.NP_PendingQuestion
       value: =""

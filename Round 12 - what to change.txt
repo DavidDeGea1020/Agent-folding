@@ -1,0 +1,105 @@
+JOB JARVIS (cr87b_JOBJARVIS) - ROUND 12 (going back, undo, title re-check, similar-jobs refresh)
+=====================================================================
+Requires rounds 10 and 11. These files are built on the round 10 versions
+of topics 01 and 11, and the round 11 versions of 02 and 09.
+
+No flow changes. No flow inputs or outputs change. The refresh calls the
+same two lookup flows as before, with the same inputs, and the Save New
+Position Request flow still receives the same comparison text, just kept
+up to date.
+
+What each fix does
+---------------------------------------------------------------------
+1. Title review re-checks after big fact changes
+   If the manager changes direct reports, sales goals or the client
+   portfolio after the title review has run, the title review runs again
+   before the next screen. A "Payroll Specialist II" that now supervises
+   three people gets a title concern instead of slipping through.
+   Changing only the business reason, or whether the position is new or a
+   replacement, no longer triggers a pointless redraft: Jarvis says "Got
+   it, I've updated the business reason." and re-runs Final Check so the
+   HR summary is current.
+
+2. Going back to an earlier question
+   "Can I go back and change the business reason?" (with no new answer)
+   - During the intake: Jarvis asks that question again, showing the
+     current answer in quotes, says it can stay as it is, then picks up
+     where the manager left off. Going back to a question not asked yet
+     simply asks it now, and it isn't asked a second time later.
+   - During a review: for a fact (title, sales, NMLS, business reason,
+     request type, supervisor, direct reports, department), Jarvis shows
+     "Right now the department is: **HR Operations**. What should it
+     be?". For job description content (purpose, duties, scope,
+     decisions, education, experience, certifications), it asks what to
+     change. Either way the answer is applied as a normal edit.
+   - Going back is never logged as the manager's answer to the title or
+     similar-jobs question.
+
+3. Undo
+   "Undo that", "put it back", "change it back" restores the draft, the
+   KSAs and the intake facts exactly as they were before the last change.
+   No AI rewrite is involved, so it's exact. It works at the draft, KSA,
+   title, similar-jobs and final review stages, for one step back. If
+   there's nothing to undo: "There isn't a change to undo right now."
+   Approving the draft starts a fresh undo history, because the KSAs
+   didn't exist before that point. Undo puts back what was in the job
+   description; the manager's earlier answers to the title or similar-jobs
+   questions stay on record for HR.
+
+4. Similar-jobs refresh for HR
+   If the role changes a lot after the similar-jobs review (people
+   leadership, department, new vs replacement, or two or more duties added
+   or removed), Jarvis re-runs the search and comparison:
+     "One moment while I re-check similar jobs against your changes."
+   It asks no new question. HR's email and Final Check get the current
+   comparison. If the closest existing job changed, the final review opens
+   with one line, for example:
+     "I re-checked similar jobs after your changes. The closest existing
+      job is now **Payroll Supervisor** (close match), and that comparison
+      is included with your request."
+   Small edits (one duty, rewording) don't trigger it. If the comparison
+   was out of date before it was ever shown, for example a change made
+   during the title review, it's simply re-run and shown in full.
+
+Files in this zip
+---------------------------------------------------------------------
+Interpret Manager Reply (round 12 - replace all).txt   new "undo" action, new key go_back_item
+01 Create New Position.yaml       4 new starting values
+02 Continue New Position.yaml     remembers the intake before each change; go-back isn't handed off as a side question
+12 NP Intake Turn.yaml            going back during the intake
+11 NP Review Turn.yaml            undo, going back during reviews, title re-check flag, facts-only changes
+09 NP Title and Comparison.yaml   similar-jobs refresh
+
+Do the steps in this order. The interpreter's output must include
+go_back_item before topics 02, 11 and 12 are pasted, or they show an error
+on go_back_item.
+
+
+STEP 1 - Interpret Manager Reply prompt
+---------------------------------------------------------------------
+1. Job Jarvis > Tools > Interpret Manager Reply > Edit.
+2. Click in the instructions box, Ctrl+A, delete. Paste everything between
+   "PROMPT TEXT BELOW" and "PROMPT TEXT ABOVE".
+3. Replace [[Stage]], [[CurrentItem]], [[PreviousQuestion]], [[LastAnswer]],
+   [[IntakeJSON]] and [[FollowUpsUsed]] with the inputs of the same names:
+   delete the placeholder, keep the cursor there, "+ Add content" (or type
+   /) > Text > pick the input.
+4. Output: select the Output box > JSON > Edit format. Delete the current
+   example and paste the one line under "OUTPUT EXAMPLE" at the bottom of
+   the file. It now ends with "existing_job_fits":"","go_back_item":""}.
+   Select Apply.
+5. Save.
+
+STEP 2 - Topics (in this order: 01, 02, 12, 11, 09)
+---------------------------------------------------------------------
+For each one: Topics > open it > ... (More) > Open code editor > Ctrl+A >
+paste the whole file > Save.
+
+If topic 02, 11 or 12 shows an error on go_back_item after saving, Copilot
+Studio is still using the interpreter's old output. Open topic 02, select
+the Interpret Manager Reply node (id interpretManagerReply), refresh or
+re-select the prompt, and save topic 02. Then save the other topic again.
+
+STEP 3 - Test (one fresh test pane per test)
+---------------------------------------------------------------------
+See "Round 12 - test script.txt".

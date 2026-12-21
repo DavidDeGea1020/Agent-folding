@@ -1,0 +1,105 @@
+ROUND 12 TEST SCRIPT
+Use a fresh test pane for each test. Type each "You" line exactly.
+=====================================================================
+
+Base intake answers (use these unless a test says otherwise)
+  1  Title ............ Payroll Specialist II
+  2  Sales ............ no sales goals and no client portfolio
+  3  NMLS ............. no
+  4  Business reason .. Payroll volume has grown and the team can't keep up.
+  5  Purpose .......... Processes payroll accurately and on time for our employees.
+  6  Duties ........... Processes payroll changes; audits timecards before each run; reconciles payroll to the general ledger; resolves payroll exceptions; answers employee payroll questions; prepares payroll reports.
+  7  New/replacement .. New
+  8  Reports to ....... a real supervisor in your directory (confirm when asked)
+  9  Direct reports ... No
+ 10  Department ....... (accept what Jarvis offers, or type one)
+ 11  Owned scope ...... Owns the timecard audit for each payroll run.
+ 12  Decisions ........ Corrects timecard errors on its own; escalates pay disputes to the payroll manager.
+ 13  Education ........ Bachelor's in accounting or finance, preferred
+ 14  Experience ....... 2-4 years of payroll experience, required
+ 15  Certifications ... None
+ Then approve the draft ("looks good"), the KSAs ("looks good"), and
+ answer or approve the similar-jobs review to reach the final review.
+
+
+TEST A - Going back during the intake
+---------------------------------------------------------------------
+Answer 1-9. When Jarvis asks for the department:
+  You: can I go back and change the business reason?
+  Expect: the business reason question again, showing your earlier
+          answer in quotes, and saying you can keep it.
+  You: Two acquisitions doubled our payroll volume.
+  Expect: the department question again (where you left off).
+Then, at the owned-scope question:
+  You: go back to the previous question
+  Expect: the department question again, with your answer in quotes.
+  You: keep it as it is
+  Expect: the owned-scope question again.
+
+TEST B - Going back to something not asked yet
+---------------------------------------------------------------------
+Answer 1-3. At the business reason question:
+  You: can we do education now?
+  Expect: the education question now.
+  You: Bachelor's in accounting, preferred
+  Expect: back to the business reason question. Later in the intake,
+          education is NOT asked again.
+
+TEST C - Undo at the final review
+---------------------------------------------------------------------
+Reach the final review.
+  You: remove the last duty
+  Expect: the final review shown again without that duty.
+  You: undo that
+  Expect: "I put back the version from before your last change." and the
+          duty is back, word for word.
+  You: undo
+  Expect: "There isn't a change to undo right now. ..."
+
+TEST D - Direct reports added at the final review
+---------------------------------------------------------------------
+Reach the final review.
+  You: actually it will supervise 3 people
+  Expect:
+  - "One moment while I re-check the title and similar jobs against your
+    changes."
+  - Most likely a Title review turn explaining that a Specialist title
+    doesn't normally supervise people. Answer it however you like.
+  - If Jarvis asks whether the position takes part in hiring, answer it.
+  - The final review then opens with what changed. If the closest
+    existing job changed, you'll see "The closest existing job is now
+    ..."
+  - People-leadership duties are in the draft.
+  You: undo that
+  Expect: the duties without people leadership, and direct reports back
+          to none (check with "show my progress").
+
+TEST E - Going back during a review
+---------------------------------------------------------------------
+Reach the final review.
+  You: can I change the department?
+  Expect: "Sure. Right now the department is: **...**. What should it be?"
+  You: Payroll Operations
+  Expect: the final review shown again with the new department.
+  You: I want to redo the duties
+  Expect: "Sure. Tell me what you'd like to change about the day-to-day
+          duties, and I'll update the job description."
+  You: combine the reports duty into the reconciliation duty
+  Expect: the change applied.
+
+TEST F - Business reason changed at the final review
+---------------------------------------------------------------------
+Reach the final review.
+  You: actually the reason is the two acquisitions
+  Expect: "Got it, I've updated the business reason." and NOT "I didn't
+          change the draft." The final review is shown again.
+
+TEST G - Small edits don't trigger a re-check
+---------------------------------------------------------------------
+Reach the final review.
+  You: add a duty for training new team members on payroll procedures
+  Expect: the duty added, with NO "One moment while I re-check..." note.
+
+Then submit Test D or E and check the HR email: the similar-jobs section
+should match the final job description, not the version from before
+your changes.

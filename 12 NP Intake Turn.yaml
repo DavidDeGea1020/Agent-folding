@@ -46,6 +46,69 @@ beginDialog:
                 =Global.NP_SkipRevisited & Concat(Filter(Global.NP_Questions, (";" & Key & ";") in Global.NP_SkippedItems && Not((";" & Key & ";") in Global.NP_SkipRevisited) && Switch(Key, "DirectReports", "HasDirectReports", "Certifications", "LicenseStatus", Key) in Global.NP_Interp.structuredOutput.changed_fields), Key & ";")
 
     - kind: SetVariable
+      id: setGoBackItem
+      variable: init:Topic.GoBack
+      value: =First(Filter(Global.NP_Questions, Key = Global.NP_Interp.structuredOutput.go_back_item))
+
+    - kind: SetVariable
+      id: setGoBackValue
+      variable: init:Topic.GoBackValue
+      value: |-
+        =Trim(Switch(Topic.GoBack.Key,
+          "RequestedTitle", Global.NP_Intake.RequestedTitle,
+          "Sales", Global.NP_Intake.Sales,
+          "RelationshipManager", Global.NP_Intake.RelationshipManager,
+          "NMLS", Global.NP_Intake.NMLS,
+          "BusinessReason", Global.NP_Intake.BusinessReason,
+          "PrimaryPurpose", Global.NP_Intake.PrimaryPurpose,
+          "DailyWork", Global.NP_Intake.DailyWork,
+          "RequestType", Global.NP_Intake.RequestType,
+          "ReportsTo", Global.NP_Intake.ReportsTo,
+          "DirectReports", Global.NP_Intake.HasDirectReports & If(IsBlank(Global.NP_Intake.DirectReportCount), "", " (" & Global.NP_Intake.DirectReportCount & ")"),
+          "Department", Global.NP_Intake.Department,
+          "OwnedScope", Global.NP_Intake.OwnedScope,
+          "Decisions", Global.NP_Intake.Decisions,
+          "Education", Global.NP_Intake.Education & If(IsBlank(Global.NP_Intake.EducationRequirement), "", ", " & Global.NP_Intake.EducationRequirement),
+          "Experience", Global.NP_Intake.Experience & If(IsBlank(Global.NP_Intake.ExperienceRequirement), "", ", " & Global.NP_Intake.ExperienceRequirement),
+          "Certifications", Global.NP_Intake.LicenseStatus & If(IsBlank(Global.NP_Intake.LicenseDetails), "", ": " & Global.NP_Intake.LicenseDetails),
+          ""))
+
+    - kind: ConditionGroup
+      id: goBackToEarlierQuestion
+      conditions:
+        - id: managerWantsToGoBack
+          condition: =Not(IsBlank(Topic.GoBack.Key)) && IsBlank(Global.NP_Interp.structuredOutput.changed_fields)
+          actions:
+            - kind: SetVariable
+              id: setGoBackAsk
+              variable: Topic.FollowAsk
+              value: =Topic.GoBack.Ask
+
+            - kind: SetVariable
+              id: setGoBackFollowItem
+              variable: Topic.FollowItem
+              value: =Topic.GoBack.Key
+
+            - kind: SetVariable
+              id: setGoBackExamples
+              variable: Topic.FollowExamples
+              value: =Topic.GoBack.Examples
+
+            - kind: SetVariable
+              id: setGoBackNote
+              variable: Topic.FollowNote
+              value: |-
+                ="The manager asked to go back to the " & Topic.GoBack.Item & " question. " &
+                If(Topic.GoBackValue in ["", "Not specified"],
+                  "It hasn't been answered yet, so ask it now.",
+                  "Their current answer is: " & Char(34) & Topic.GoBackValue & Char(34) & ". Show that answer in quotes, ask the question again, and say they can keep it as it is.")
+
+            - kind: SetVariable
+              id: markGoBackAsked
+              variable: Global.NP_AskedItems
+              value: =If((";" & Topic.GoBack.Key & ";") in Global.NP_AskedItems, Global.NP_AskedItems, Global.NP_AskedItems & Topic.GoBack.Key & ";")
+
+    - kind: SetVariable
       id: initExtraSaved
       variable: init:Topic.ExtraSaved
       value: =""
